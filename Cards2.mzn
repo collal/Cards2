@@ -1,37 +1,29 @@
 %% Modello: data l'istanza (Cards, N, M, D),
 
-% Variabili: {V_j | 1<=j<=N}, i valori della sequenza finale
-  % {C_j | 1<=j<=N}, dove j denota l'indice della sequenza finale e C_j rappresenta la carte da cui V_j ha preso un valore (cioè la carte all'indice C_j nella sequenza originale, dove         cards[C_j] restituisce il valore di questa carta.)
-  % H1, L1, H2, gli indici per i massimi locali (H1, H2) e il minimo locale (L1)
-% Domini: ∀j, V_j ∈ [1,M]
-%           H1, L1, H2 ∈ [2,N-1] (per sequenze crescenti e decrescenti non-triviali)
-% Vincoli: 
-  % H1 < L1 < H2
-  % H2 - H1 = D
-  % ∀ 1  <= k < H1, V_k < V_(k+1)
-  % ∀ H1 <= k < L1, V_k > V_(k+1)
-  % ∀ L1 <= k < H2, V_k < V_(k+1)
-  % ∀ H2 <= k <  N, V_k > V_(k+1)
-  % ∀ V_j, V_j = cards(C(j))
-  % allDiff(C)
+% Variabili: 
+  % {V[p] | p in [1,N]} union
+  % {C[p] | p in [1,N]} union
+  % {H1, L1, H2}
   
-  
-%% Istanza
+% Assegnamento:
+  % V[p] significa carta in pos 'p' ha valore 'V'
+  % C[p] significa carta in pos 'p' ha index 'C'
+  % H1, L1, H2 : significa le carte con i valori dei massimi / minimi locali vengono trovati nei posizioni H1, L1, H2
 
-% Variabili: {V_j | 1<=j<=7}, i valori della sequenza finale
-  % {C_j | 1<=j<=7},
-  % H1, L1, H2
-% Domini: ∀j, V_j ∈ [1,4]
-%           H1, L1, H2 ∈ [2,6] (per sequenze crescenti e decrescenti non-triviali)
-% Vincoli: 
-  % H1 < L1 < H2
-  % H2 - H1 = 4
-  % ∀ 1  <= k < H1, V_k < V_(k+1)
-  % ∀ H1 <= k < L1, V_k > V_(k+1)
-  % ∀ L1 <= k < H2, V_k < V_(k+1)
-  % ∀ H2 <= k <  N, V_k > V_(k+1)
-  % ∀ V_j, V_j = cards(C(j))
-  % allDiff(C)
+% Domini:
+  % {D(C[p]) = [1, N] | p in [1, N]} union
+  % {D(V[p]) = [1, M] | p in [1, N]} union
+  % {D(H1) = [2, N-3], D(L1) = [3, N-2], D(H2) = [4, H-1]}
+
+% Vincoli:
+  % { ({V[p], V[p-1], H1}, p <= H1 -> V[p] > V[p-1]) | p in [2, N]} union
+  % { ({V[p], V[p-1], H1, L1}, (p > H1 && p <= L1-> V[p] < V[p-1]) | p in [2, N]} union
+  % { ({V[p], V[p-1], L1, H2}, (p > L1 && p <= H2-> V[p] > V[p-1]) | p in [2, N]} union
+  % { ({V[p], V[p-1], H2}, (p > H2 -> V[p] < V[p-1]) | p in [2, N]} union
+  % { ({H1, L1}, H1 < L1), ({L1, H2}, L1 < H2),
+  %   ({H1, H2}, H2 - H1 = D),
+  %   ({C[p] | p in [1, N}, allDifferent(C[p])
+  % }
   
   
 %% Codificazione:
@@ -43,9 +35,9 @@ array [1..N] of 1..M : cards;
 
 % Variabili
 
-var 2..(N-1): H1;
-var 2..(N-1): L1;
-var 2..(N-1): H2;
+var 2..(N-3): H1;
+var 3..(N-2): L1;
+var 4..(N-1): H2;
 array [1..N] of var 1..M : V;
 array [1..N] of var 1..N : C;
 
@@ -56,10 +48,10 @@ constraint H1 < L1;
 constraint L1 < H2;
 constraint H2 - H1 = D;
 
-constraint forall (k in 1..(H1-1)) (V[k] < V[k+1]);
-constraint forall (k in H1..(L1-1)) (V[k] > V[k+1]);
-constraint forall (k in L1..(H2-1)) (V[k] < V[k+1]);
-constraint forall (k in H2..(N-1)) (V[k] > V[k+1]);
+constraint forall (k in 2..N) ((k <= H1) -> (V[k-1] < V[k]));
+constraint forall (k in 2..N) ((k > H1 /\ k <= L1) -> (V[k-1] > V[k]));
+constraint forall (k in 2..N) ((k > L1 /\ k <= H2) -> (V[k-1] < V[k]));
+constraint forall (k in 2..N) ((k > H2) ->  (V[k-1] > V[k]));
 
 constraint forall (j in 1..N) (V[j]=cards[C[j]]);
 constraint all_different (C);
